@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT' apply false
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
     id 'net.neoforged.moddev' version "${neoforge_moddev_version}" apply false
 }
 
@@ -24,7 +24,8 @@ ext.patchLevelDat = { File levelDat, String targetMcVer ->
     def dataVersionMap = [
         '26.1': 4786,
         '26.2': 4903,
-        '26.3': 5023
+        '26.3': 5023,
+        '26.4': 5136
     ]
     def targetDataVer = dataVersionMap[targetMcVer]
     if (!levelDat.exists() || targetDataVer == null) return
@@ -228,14 +229,14 @@ tasks.register('gameTestAll') {
     group = 'verification'
     doLast {
         def targets = []
-        ['26.1', '26.2', '26.3'].each { mc -> targets.add([loader: 'fabric', mc: mc]) }
-        ['26.1', '26.2', '26.3'].each { mc -> targets.add([loader: 'neoforge', mc: mc]) }
+        ['26.1', '26.2', '26.3', '26.4'].each { mc -> targets.add([loader: 'fabric', mc: mc]) }
+        ['26.1', '26.2', '26.3', '26.4'].each { mc -> targets.add([loader: 'neoforge', mc: mc]) }
         int concurrency = project.findProperty("parallel") ? Integer.parseInt(project.property("parallel").toString()) : 2
         runGameTestMatrix(targets, concurrency)
     }
 }
 
-def mcVersions = ['26.1', '26.2', '26.3']
+def mcVersions = ['26.1', '26.2', '26.3', '26.4']
 mcVersions.each { mc ->
     tasks.register("build${mc.replace('.', '_')}", Exec) {
         description = "Builds Fabric and NeoForge jars for Minecraft ${mc}"
@@ -245,7 +246,7 @@ mcVersions.each { mc ->
 }
 
 tasks.register('buildAll') {
-    description = 'Builds Fabric and NeoForge jars for all supported 26.x versions (26.1, 26.2, 26.3)'
+    description = 'Builds Fabric and NeoForge jars for all supported 26.x versions (26.1, 26.2, 26.3, 26.4)'
     group = 'build'
     dependsOn mcVersions.collect { "build${it.replace('.', '_')}" }
 }
@@ -319,7 +320,7 @@ tasks.register('testInteractive') {
     group = 'verification'
 
     doLast {
-        def targetMcs = project.findProperty('mc') ? project.property('mc').toString().split(',').collect { it.trim() } : ['26.1', '26.2', '26.3']
+        def targetMcs = project.findProperty('mc') ? project.property('mc').toString().split(',').collect { it.trim() } : ['26.1', '26.2', '26.3', '26.4']
         def targetLoaders = project.findProperty('loader') ? project.property('loader').toString().split(',').collect { it.trim().toLowerCase() } : ['fabric', 'neoforge']
         runInteractiveFlow(targetMcs, targetLoaders)
     }
