@@ -414,7 +414,8 @@ public class HasteModNeoForgeClientGameTest {
          cfg.tickDelay = 0;
       });
       BlockPos targetPos = new BlockPos(0, 100, 5);
-      runOnClient(mc, () -> mc.player.getInventory().setSelectedSlot(0));
+      runOnClient(mc, () -> mc.player.getInventory().setSelectedSlot(5));
+      waitTicks(2);
       runCommand(server, "setblock 0 100 5 dirt");
       waitForBlockState(mc, targetPos, false);
       mineUntilAir(mc, targetPos, 10);

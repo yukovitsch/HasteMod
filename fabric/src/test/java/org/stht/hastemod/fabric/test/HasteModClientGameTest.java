@@ -246,7 +246,8 @@ public class HasteModClientGameTest implements FabricClientGameTest {
          cfg.tickDelay = 0;
       });
       BlockPos targetPos = new BlockPos(0, 100, 5);
-      context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
+      context.runOnClient(client -> client.player.getInventory().setSelectedSlot(5));
+      context.waitTicks(2);
       singleplayer.getServer().runCommand("setblock 0 100 5 dirt");
       waitForBlockState(context, targetPos, false);
       mineUntilAir(context, targetPos, 10);

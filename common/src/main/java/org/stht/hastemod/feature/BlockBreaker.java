@@ -5,6 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.stht.hastemod.client.HasteModClient;
@@ -58,7 +61,13 @@ public class BlockBreaker {
         int broken = 0;
         for (BlockPos pos : targets) {
             if (broken >= cfg.blocksPerTick) break;
-            if (tryBreak(pos, client)) broken++;
+            int prevSlot = client.player.getInventory().getSelectedSlot();
+            if (tryBreak(pos, client)) {
+                broken++;
+            } else if (client.player.getInventory().getSelectedSlot() != prevSlot) {
+                // Wait one tick after a hotbar swap so client/server equipment attributes sync.
+                break;
+            }
         }
         if (broken > 0) batchCooldown = cfg.tickDelay;
     }
@@ -100,6 +109,7 @@ public class BlockBreaker {
             if (client.getConnection() != null) {
                 client.getConnection().send(new ServerboundSetCarriedItemPacket(targetSlot));
             }
+            return false;
         }
 
         client.gameMode.startDestroyBlock(blockPos, DEFAULT_FACE);
@@ -116,12 +126,28 @@ public class BlockBreaker {
         if (currentSlot == slot) {
             return state.getDestroyProgress(client.player, client.level, pos);
         }
+        ItemStack oldStack = client.player.getInventory().getItem(currentSlot);
+        ItemStack newStack = client.player.getInventory().getItem(slot);
         client.player.getInventory().setSelectedSlot(slot);
+        swapMainHandModifiers(client.player, oldStack, newStack);
         try {
             return state.getDestroyProgress(client.player, client.level, pos);
         } finally {
+            swapMainHandModifiers(client.player, newStack, oldStack);
             client.player.getInventory().setSelectedSlot(currentSlot);
         }
+    }
+
+    private static void swapMainHandModifiers(Player player, ItemStack from, ItemStack to) {
+        var attributes = player.getAttributes();
+        from.forEachModifier(EquipmentSlot.MAINHAND, (attr, mod) -> {
+            var inst = attributes.getInstance(attr);
+            if (inst != null) inst.removeModifier(mod.id());
+        });
+        to.forEachModifier(EquipmentSlot.MAINHAND, (attr, mod) -> {
+            var inst = attributes.getInstance(attr);
+            if (inst != null) inst.addOrUpdateTransientModifier(mod);
+        });
     }
 
     private List<BlockPos> collectTargets(Minecraft client, HasteConfig cfg) {
